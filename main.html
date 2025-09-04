@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Forex Prediction AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script>
+    <style>
+        /* Custom font */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Style for the chart tooltip */
+        .tv-lightweight-charts-tooltip {
+            background-color: rgba(30, 41, 59, 0.8) !important;
+            border: 1px solid #334155 !important;
+            color: #f1f5f9 !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-200">
+
+    <div class="min-h-screen flex flex-col items-center justify-center p-4">
+        <div class="w-full max-w-6xl mx-auto">
+            
+            <!-- Header -->
+            <header class="mb-6 text-center">
+                <h1 class="text-4xl font-bold text-cyan-400">Forex Prediction AI</h1>
+                <p class="text-slate-400 mt-2">Visualizing market trends and AI-powered forecasts for EUR/USD.</p>
+            </header>
+
+            <main class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+
+                <!-- Chart Section -->
+                <div class="lg:col-span-3 bg-slate-800 p-4 rounded-xl shadow-2xl border border-slate-700">
+                    <div id="chart-container" class="w-full h-96 md:h-[500px] relative">
+                        <div id="legend" class="absolute top-2 left-2 z-10 text-xs text-slate-400 pointer-events-none"></div>
+                    </div>
+                </div>
+
+                <!-- Prediction & Control Panel -->
+                <div class="lg:col-span-1 bg-slate-800 p-6 rounded-xl shadow-2xl border border-slate-700 flex flex-col justify-between">
+                    <div>
+                        <h2 class="text-2xl font-semibold border-b border-slate-600 pb-3 mb-4">Market Insight</h2>
+                        
+                        <div class="mb-6">
+                            <label class="text-sm font-medium text-slate-400">Currency Pair</label>
+                            <div class="mt-1 flex items-center bg-slate-700 p-3 rounded-lg">
+                                <img src="https://placehold.co/24x24/transparent/white?text=🇪🇺" class="mr-2" alt="EUR flag">
+                                <img src="https://placehold.co/24x24/transparent/white?text=🇺🇸" class="mr-3" alt="USD flag">
+                                <span class="font-semibold text-lg">EUR / USD</span>
+                            </div>
+                        </div>
+
+                        <div class="mb-6">
+                            <label class="text-sm font-medium text-slate-400">Timeframe</label>
+                            <div class="mt-1 bg-slate-700 p-3 rounded-lg">
+                                <span class="font-semibold text-lg">4 Hours (H4)</span>
+                            </div>
+                        </div>
+
+                        <div id="prediction-section">
+                            <label class="text-sm font-medium text-slate-400">AI Forecast (Next 4h)</label>
+                            <div id="prediction-output" class="mt-2 text-center p-4 rounded-lg transition-all duration-300">
+                                <!-- Prediction will be injected here -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button id="predict-button" class="w-full mt-6 bg-cyan-500 hover:bg-cyan-600 text-white font-bold py-3 px-4 rounded-lg transition-transform duration-200 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:ring-opacity-75">
+                        Generate New Prediction
+                    </button>
+                </div>
+            </main>
+
+            <!-- Footer -->
+            <footer class="text-center mt-8 text-slate-500 text-sm">
+                <p>Disclaimer: This is a project for demonstration purposes only. Not financial advice.</p>
+            </footer>
+
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const chartContainer = document.getElementById('chart-container');
+            const legend = document.getElementById('legend');
+
+            // Create the chart
+            const chart = LightweightCharts.createChart(chartContainer, {
+                width: chartContainer.clientWidth,
+                height: chartContainer.clientHeight,
+                layout: {
+                    backgroundColor: '#1e293b', // slate-800
+                    textColor: '#cbd5e1', // slate-300
+                },
+                grid: {
+                    vertLines: { color: '#334155' }, // slate-700
+                    horzLines: { color: '#334155' },
+                },
+                crosshair: {
+                    mode: LightweightCharts.CrosshairMode.Normal,
+                },
+                rightPriceScale: {
+                    borderColor: '#475569', // slate-600
+                },
+                timeScale: {
+                    borderColor: '#475569',
+                },
+            });
+
+            const candleSeries = chart.addCandlestickSeries({
+                upColor: '#22c55e', // green-500
+                downColor: '#ef4444', // red-500
+                borderDownColor: '#ef4444',
+                borderUpColor: '#22c55e',
+                wickDownColor: '#ef4444',
+                wickUpColor: '#22c55e',
+            });
+
+            // --- Mock Data Generation ---
+            function generateMockData(count = 100) {
+                const data = [];
+                let price = 1.0750;
+                let date = new Date();
+                date.setHours(date.getHours() - count * 4); 
+
+                for (let i = 0; i < count; i++) {
+                    const open = price;
+                    const close = open + (Math.random() - 0.5) * 0.005;
+                    const high = Math.max(open, close) + Math.random() * 0.002;
+                    const low = Math.min(open, close) - Math.random() * 0.002;
+                    
+                    data.push({
+                        time: Math.floor(date.getTime() / 1000),
+                        open: parseFloat(open.toFixed(5)),
+                        high: parseFloat(high.toFixed(5)),
+                        low: parseFloat(low.toFixed(5)),
+                        close: parseFloat(close.toFixed(5)),
+                    });
+                    
+                    price = close + (Math.random() - 0.5) * 0.001;
+                    date.setHours(date.getHours() + 4);
+                }
+                return data;
+            }
+
+            const mockCandleData = generateMockData();
+            candleSeries.setData(mockCandleData);
+
+            // --- Moving Average Indicator ---
+            function calculateMA(data, period) {
+                const maData = [];
+                for (let i = period - 1; i < data.length; i++) {
+                    let sum = 0;
+                    for (let j = 0; j < period; j++) {
+                        sum += data[i - j].close;
+                    }
+                    maData.push({
+                        time: data[i].time,
+                        value: sum / period,
+                    });
+                }
+                return maData;
+            }
+
+            const maSeries = chart.addLineSeries({
+                color: '#f59e0b', // amber-500
+                lineWidth: 2,
+            });
+            const maData = calculateMA(mockCandleData, 20);
+            maSeries.setData(maData);
+
+            // --- Chart Legend ---
+             function updateLegend(param) {
+                if (!param.time || !param.seriesData.get(candleSeries)) {
+                    legend.innerHTML = `
+                        <div class="font-semibold text-cyan-400">EUR/USD</div>
+                        <div>O: - H: - L: - C: -</div>
+                        <div style="color: #f59e0b;">MA(20): -</div>
+                    `;
+                    return;
+                }
+
+                const candle = param.seriesData.get(candleSeries);
+                const ma = param.seriesData.get(maSeries);
+                const maValue = ma ? ma.value.toFixed(5) : '-';
+
+                legend.innerHTML = `
+                    <div class="font-semibold text-cyan-400">EUR/USD</div>
+                    <div>
+                        <span class="text-slate-500">O:</span> ${candle.open.toFixed(5)}
+                        <span class="text-slate-500">H:</span> ${candle.high.toFixed(5)}
+                        <span class="text-slate-500">L:</span> ${candle.low.toFixed(5)}
+                        <span class="text-slate-500">C:</span> ${candle.close.toFixed(5)}
+                    </div>
+                    <div style="color: #f59e0b;">MA(20): ${maValue}</div>
+                `;
+            }
+
+            chart.subscribeCrosshairMove(updateLegend);
+            updateLegend({ time: null, seriesData: new Map() }); // Initial call
+
+            // --- Handle Window Resizing ---
+            const resizeObserver = new ResizeObserver(entries => {
+                const { width, height } = entries[0].contentRect;
+                chart.applyOptions({ width, height });
+            });
+            resizeObserver.observe(chartContainer);
+
+            // --- Prediction Logic ---
+            const predictionOutput = document.getElementById('prediction-output');
+            const predictButton = document.getElementById('predict-button');
+
+            function generatePrediction() {
+                // In a real app, this would call the AI model
+                const isUp = Math.random() > 0.5;
+                const confidence = Math.random() * (95 - 65) + 65; // Confidence between 65% and 95%
+
+                const direction = isUp ? 'RISE' : 'FALL';
+                const bgColor = isUp ? 'bg-green-500/20' : 'bg-red-500/20';
+                const textColor = isUp ? 'text-green-400' : 'text-red-400';
+                const icon = isUp ? '▲' : '▼';
+                
+                predictionOutput.className = `mt-2 text-center p-4 rounded-lg transition-all duration-300 ${bgColor} ${textColor}`;
+                predictionOutput.innerHTML = `
+                    <div class="text-3xl font-bold flex items-center justify-center">
+                        ${icon}
+                        <span class="ml-2">${direction}</span>
+                    </div>
+                    <div class="text-sm font-medium mt-2">Confidence: <span class="font-bold">${confidence.toFixed(2)}%</span></div>
+                `;
+            }
+
+            predictButton.addEventListener('click', generatePrediction);
+            
+            // Generate initial prediction on load
+            generatePrediction();
+        });
+    </script>
+
+</body>
+</html>
